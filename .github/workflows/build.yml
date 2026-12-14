@@ -22,20 +22,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and debug APK
         run: ./gradlew --no-daemon :core:test :app:assembleDebug
-      - name: Software bill of materials (CycloneDX)
-        run: |
-          ./gradlew --no-daemon :app:cyclonedxDirectBom
-          cp app/build/reports/cyclonedx-direct/bom.json TCWControl-sbom.cdx.json
-          cp app/build/reports/cyclonedx-direct/bom.xml TCWControl-sbom.cdx.xml
-          echo "Components: $(jq '.components | length' TCWControl-sbom.cdx.json)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tcw-control-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tcw-control-sbom
-          path: TCWControl-sbom.cdx.*
       # The store build, signed with the Play upload key. Runs only once the repository has the
       # secrets TCW_KEYSTORE_BASE64, TCW_KEYSTORE_PASSWORD, TCW_KEY_ALIAS and TCW_KEY_PASSWORD.
       - name: Signed release APK and bundle
@@ -54,6 +44,19 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk TCWControl-release.apk
           cp app/build/outputs/bundle/release/app-release.aab TCWControl-release.aab
           echo "files=TCWControl-release.apk TCWControl-release.aab" >> "$GITHUB_OUTPUT"
+      # SBOM of the store build (CycloneDX JSON), completed with the fields of BSI TR-03183-2:
+      # supplier, file name and SHA-512 of every component and of the signed APK.
+      - name: Software bill of materials (CycloneDX)
+        run: |
+          ./gradlew --no-daemon :app:cyclonedxDirectBom
+          cp app/build/reports/cyclonedx-direct/bom.json TCWControl-sbom.cdx.json
+          python3 scripts/sbom_enrich.py TCWControl-sbom.cdx.json TCWControl-release.apk "$SBOM_CONTACT" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          SBOM_CONTACT: info@teracomsystems.com
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tcw-control-sbom
+          path: TCWControl-sbom.cdx.json
       - name: Publish APK as the "latest" pre-release (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -61,5 +64,5 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk TCWControl-debug.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest TCWControl-debug.apk TCWControl-sbom.cdx.json TCWControl-sbom.cdx.xml ${{ steps.release.outputs.files }} --prerelease --target "$GITHUB_SHA" \
+          gh release create latest TCWControl-debug.apk TCWControl-sbom.cdx.json ${{ steps.release.outputs.files }} --prerelease --target "$GITHUB_SHA" \
             --title "Latest build" --notes "Built from $GITHUB_SHA"
