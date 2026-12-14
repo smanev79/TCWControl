@@ -4,4 +4,5 @@ plugins {
     kotlin("jvm") version "2.1.21" apply false
     kotlin("plugin.compose") version "2.1.21" apply false
     kotlin("plugin.serialization") version "2.1.21" apply false
+    id("org.cyclonedx.bom") version "3.5.1" apply false
 }

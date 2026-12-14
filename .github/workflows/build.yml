@@ -22,10 +22,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests and debug APK
         run: ./gradlew --no-daemon :core:test :app:assembleDebug
+      - name: Software bill of materials (CycloneDX)
+        run: |
+          ./gradlew --no-daemon :app:cyclonedxDirectBom
+          cp app/build/reports/cyclonedx-direct/bom.json TCWControl-sbom.cdx.json
+          cp app/build/reports/cyclonedx-direct/bom.xml TCWControl-sbom.cdx.xml
+          echo "Components: $(jq '.components | length' TCWControl-sbom.cdx.json)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tcw-control-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tcw-control-sbom
+          path: TCWControl-sbom.cdx.*
       # The store build, signed with the Play upload key. Runs only once the repository has the
       # secrets TCW_KEYSTORE_BASE64, TCW_KEYSTORE_PASSWORD, TCW_KEY_ALIAS and TCW_KEY_PASSWORD.
       - name: Signed release APK and bundle
@@ -51,5 +61,5 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk TCWControl-debug.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest TCWControl-debug.apk ${{ steps.release.outputs.files }} --prerelease --target "$GITHUB_SHA" \
+          gh release create latest TCWControl-debug.apk TCWControl-sbom.cdx.json TCWControl-sbom.cdx.xml ${{ steps.release.outputs.files }} --prerelease --target "$GITHUB_SHA" \
             --title "Latest build" --notes "Built from $GITHUB_SHA"

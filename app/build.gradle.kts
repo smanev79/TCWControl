@@ -1,8 +1,13 @@
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
+import org.cyclonedx.model.OrganizationalEntity
+
 plugins {
     id("com.android.application")
     kotlin("android")
     kotlin("plugin.compose")
     kotlin("plugin.serialization")
+    id("org.cyclonedx.bom")
 }
 
 android {
@@ -89,4 +94,19 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     // QR codes for sharing the device list: generating (zxing core) and camera scanning.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+}
+
+// Software bill of materials (CycloneDX) of what ships in the store build: the release runtime
+// classpath, which includes the :core module and every library it pulls in.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    projectType = Component.Type.APPLICATION
+    componentGroup = "cc.teracom.app.android"
+    componentName = "TCW Control"
+    componentVersion = android.defaultConfig.versionName.orEmpty()
+    componentDescription = "Android app for monitoring and controlling Teracom TCW devices"
+    organizationalEntity = OrganizationalEntity().apply {
+        name = "Teracom"
+        urls = listOf("https://www.teracomsystems.com")
+    }
 }
