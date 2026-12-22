@@ -14,7 +14,9 @@ digital inputs and relays, with alarm values in red.
 - Settings page to turn features on and off (alarm notifications, alarm log, relay confirmation, intervals)
 - Network traffic statistics per device
 - Light and dark theme
-- HTTP or HTTPS per device, optionally accepting a self-signed certificate
+- Plain HTTP only (see the Security Notice in the app); HTTPS devices are left for a later app
+- Product Lifecycle and Security notices on the first start after an update, and in Settings → About
+- Takes over the devices and passwords of the previous TCW Control app (3.x), then deletes its files
 
 ## Modules
 
@@ -27,7 +29,8 @@ digital inputs and relays, with alarm values in red.
 | Layout | Detected by | Models tested | Relay command |
 |---|---|---|---|
 | Modern (fw 2.x) | `<DeviceInfo>` | TCW241, TCW220, TCW210TH | `status.xml?ron=n` / `rof=n` / `rpl=n`, n = 1,2,4,8 |
-| Channels (fw 3.x) | `<DeviceInfo>` + `<CH>` | TCW242, TCW260 | assumed same as modern (unverified) |
+| Modern layout, classic commands | `<DeviceInfo>`, model TCW240* | TCW240B (fw 1.19) | `status.xml?rN=1` / `rN=0` / `plN=1` (verified) |
+| Channels (fw 3.x) | `<DeviceInfo>` + `<CH>` | TCW242, TCW260 | not supported in 4.1 (shown as "not supported"); the parser stays for the HTTPS app |
 | Classic CM | `<Device>` | TCW181B-CM, TCW122B-CM | `status.xml?rN=1` / `rN=0` / `plN=1` |
 
 Sample files for every model are in `core/src/test/resources`. To support a new model, add its

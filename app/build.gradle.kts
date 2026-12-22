@@ -12,14 +12,14 @@ plugins {
 
 android {
     namespace = "com.tcwcontrol.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // Same package as the TCW Control app on Google Play (3.0.6 = versionCode 306), so that this
         // app installs as its update and finds its saved devices.
         applicationId = "cc.teracom.app.android"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 410
         versionName = "4.1.0"
     }
