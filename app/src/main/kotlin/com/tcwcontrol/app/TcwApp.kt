@@ -14,6 +14,10 @@ class TcwApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // After an update from the previous TCW Control app, take over its saved devices.
-        appScope.launch { runCatching { repository.importLegacyOnce() } }
+        // Then remove the old files, so no old copy of the passwords stays on the phone.
+        appScope.launch {
+            runCatching { repository.dropHttpsOnce() }
+            runCatching { repository.importLegacyOnce() }
+        }
     }
 }

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tcwcontrol.app.R
+import com.tcwcontrol.app.ui.SecurityNoticeDialog
 import com.tcwcontrol.app.ui.WhileVisible
 import com.tcwcontrol.app.ui.appViewModel
 import com.tcwcontrol.app.ui.theme.AlarmRed
@@ -103,6 +104,8 @@ fun DeviceListScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var exportDialog by remember { mutableStateOf(false) }
     var includePasswords by remember { mutableStateOf(false) }
+    // Shown after devices were added by importing a file or a QR code, as after adding one by hand.
+    var securityNotice by remember { mutableStateOf(false) }
     val query by vm.query.collectAsStateWithLifecycle()
     var qrCode by remember { mutableStateOf<Pair<Bitmap, Int>?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -123,7 +126,10 @@ fun DeviceListScreen(
         if (uri != null) {
             scope.launch {
                 val message = runCatching { vm.importFrom(context.contentResolver, uri) }.fold(
-                    { context.getString(R.string.imported, it.added, it.skipped) },
+                    {
+                        if (it.added > 0) securityNotice = true
+                        context.getString(R.string.imported, it.added, it.skipped)
+                    },
                     { context.getString(R.string.import_failed) },
                 )
                 snackbar.showSnackbar(message)
@@ -135,7 +141,10 @@ fun DeviceListScreen(
         val text = result.contents ?: return@rememberLauncherForActivityResult
         scope.launch {
             val message = runCatching { vm.importText(text) }.fold(
-                { context.getString(R.string.imported, it.added, it.skipped) },
+                {
+                    if (it.added > 0) securityNotice = true
+                    context.getString(R.string.imported, it.added, it.skipped)
+                },
                 { context.getString(R.string.import_failed) },
             )
             snackbar.showSnackbar(message)
@@ -209,6 +218,7 @@ fun DeviceListScreen(
                                 enabled = rows.isNotEmpty(),
                                 onClick = {
                                     menuOpen = false
+                                    includePasswords = false // off by default on every export
                                     exportDialog = true
                                 },
                             )
@@ -328,6 +338,8 @@ fun DeviceListScreen(
         }
     }
 
+    if (securityNotice) SecurityNoticeDialog(onOk = { securityNotice = false })
+
     if (exportDialog) {
         AlertDialog(
             onDismissRequest = { exportDialog = false },
@@ -357,11 +369,11 @@ fun DeviceListScreen(
                     TextButton(onClick = {
                         exportDialog = false
                         showQr()
-                    }) { Text(stringResource(R.string.show_qr)) }
+                    }) { Text(stringResource(if (includePasswords) R.string.show_qr_with_passwords else R.string.show_qr)) }
                     TextButton(onClick = {
                         exportDialog = false
                         exportLauncher.launch("tcw-devices.json")
-                    }) { Text(stringResource(R.string.save_file)) }
+                    }) { Text(stringResource(if (includePasswords) R.string.save_file_with_passwords else R.string.save_file)) }
                 }
             },
             dismissButton = { TextButton(onClick = { exportDialog = false }) { Text(stringResource(R.string.cancel)) } },

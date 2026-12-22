@@ -3,6 +3,7 @@ package com.tcwcontrol.app.ui
 import android.content.Context
 import com.tcwcontrol.app.R
 import com.tcwcontrol.core.net.HttpStatusException
+import com.tcwcontrol.core.net.ModelNotSupportedException
 import com.tcwcontrol.core.parser.UnsupportedDeviceException
 import org.xml.sax.SAXException
 
@@ -13,6 +14,7 @@ fun Throwable.toUserMessage(context: Context): String = when (this) {
     } else {
         context.getString(R.string.error_connection, "HTTP $code")
     }
+    is ModelNotSupportedException -> context.getString(R.string.error_model_not_supported, model)
     is UnsupportedDeviceException, is SAXException -> context.getString(R.string.error_format)
     else -> context.getString(R.string.error_connection, localizedMessage ?: javaClass.simpleName)
 }

@@ -49,7 +49,9 @@
     <string name="export_devices">Export devices</string>
     <string name="import_devices">Import devices</string>
     <string name="include_passwords">Include passwords</string>
-    <string name="include_passwords_hint">Passwords are saved as plain text in the file. Only share it with people who may access the devices.</string>
+    <string name="include_passwords_hint">Warning: the passwords will be exported unencrypted, as plain text. Anyone who gets the file or sees the QR code can access your devices. Keep it safe, share it only with people who may access the devices, and delete it when you no longer need it.</string>
+    <string name="show_qr_with_passwords">QR with passwords</string>
+    <string name="save_file_with_passwords">Save with passwords</string>
     <string name="export">Export</string>
     <string name="save_file">Save file</string>
     <string name="show_qr">Show QR code</string>
@@ -120,10 +122,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">Same as phone</string>
-    <string name="use_https">Use HTTPS</string>
-    <string name="use_https_hint">For devices with HTTPS turned on. The port changes to 443 unless you set another one.</string>
-    <string name="allow_self_signed">Allow self-signed certificate</string>
-    <string name="allow_self_signed_hint">Most devices use their own certificate. The connection is still encrypted, but the device\'s identity is not checked.</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="arrange_groups">Arrange groups</string>
     <string name="arrange_groups_hint">Drag the ≡ handle on a device to change its place inside a group. To move a device to another group, use Edit.</string>
@@ -136,4 +134,18 @@
         <item quantity="one">%1$d device</item>
         <item quantity="other">%1$d devices</item>
     </plurals>
+    <string name="ok">OK</string>
+    <string name="lifecycle_notice_title">Product Lifecycle Notice</string>
+    <string name="lifecycle_notice_1">TCW Control will remain available for download by new users until November 30, 2027.</string>
+    <string name="lifecycle_notice_2">Security and operating system compatibility updates will continue until December 31, 2030. No new functionality is planned.</string>
+    <string name="lifecycle_notice_3">After this date, existing installations may continue to operate, but no further updates will be provided.</string>
+    <string name="lifecycle_notice_summary">Available until Nov 30, 2027 · updates until Dec 31, 2030</string>
+    <string name="security_notice_title">Security Notice</string>
+    <string name="security_notice_1">TCW Control communicates with devices using unencrypted HTTP.</string>
+    <string name="security_notice_2">User credentials, monitoring data and control commands may be intercepted or modified during transmission.</string>
+    <string name="security_notice_3">We strongly recommend that you do not expose your controllers directly to the Internet.</string>
+    <string name="security_notice_4">For remote access, use a secure VPN connection to the router behind which the controller is installed.</string>
+    <string name="security_notice_5">Do not use this application for safety-critical applications or applications where unauthorized or unintended relay operation could result in injury or damage.</string>
+    <string name="security_notice_summary">Unencrypted HTTP, use a VPN for remote access</string>
+    <string name="error_model_not_supported">%1$s is not supported in this version of TCW Control</string>
 </resources>

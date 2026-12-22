@@ -11,6 +11,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.core.content.pm.PackageInfoCompat
+import com.tcwcontrol.app.ui.LifecycleNoticeDialog
+import com.tcwcontrol.app.ui.SecurityNoticeDialog
 import com.tcwcontrol.app.ui.SplashScreen
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.DisposableEffect
@@ -134,9 +138,28 @@ class MainActivity : ComponentActivity() {
                     delay(SPLASH_MS)
                     showSplash = false
                 }
+                // First start after installing or updating: Product Lifecycle Notice (once), then
+                // Security Notice (once per installed version).
+                if (!showSplash) {
+                    val versionCode = remember { installedVersionCode() }
+                    val lifecyclePending by repository.lifecycleNoticePending.collectAsStateWithLifecycle(false)
+                    val securityPending by remember(versionCode) { repository.securityNoticePending(versionCode) }
+                        .collectAsStateWithLifecycle(false)
+                    when {
+                        lifecyclePending -> LifecycleNoticeDialog(onOk = {
+                            lifecycleScope.launch { repository.setLifecycleNoticeShown() }
+                        })
+                        securityPending -> SecurityNoticeDialog(onOk = {
+                            lifecycleScope.launch { repository.setSecurityNoticeShown(versionCode) }
+                        })
+                    }
+                }
             }
         }
     }
+
+    private fun installedVersionCode(): Long =
+        runCatching { PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo(packageName, 0)) }.getOrDefault(1L)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

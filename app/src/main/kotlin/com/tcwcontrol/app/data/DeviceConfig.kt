@@ -14,8 +14,12 @@ data class DeviceConfig(
     val username: String = "",
     val encryptedPassword: String = "",
     val isDemo: Boolean = false,
+    /**
+     * Set by the 4.0.x test builds, which had an HTTPS option. 4.1.0 talks HTTP only and only reads
+     * this once, to move such devices back to HTTP (see [DeviceRepository.dropHttpsOnce]).
+     */
     val useHttps: Boolean = false,
-    /** Accept the device's certificate even if it is self-signed. */
+    /** From the 4.0.x HTTPS option; no longer used. */
     val allowSelfSigned: Boolean = false,
     /** Model name from the last successful status.xml, shown before the next refresh. */
     val lastModel: String = "",

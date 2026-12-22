@@ -20,8 +20,8 @@ android {
         applicationId = "cc.teracom.app.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 401
-        versionName = "4.0.1"
+        versionCode = 410
+        versionName = "4.1.0"
     }
 
     // The upload key of the Play app. CI writes it from GitHub secrets; without them the release
@@ -87,8 +87,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.0")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
-    // Reads the passwords the previous TCW Control app kept in MAUI SecureStorage.
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // Reads the passwords the previous TCW Control app kept in MAUI SecureStorage
+    // (androidx EncryptedSharedPreferences, which is built on Tink).
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
     implementation("sh.calvin.reorderable:reorderable:2.4.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
