@@ -61,6 +61,8 @@ import com.tcwcontrol.app.data.DeviceRepository
 import com.tcwcontrol.app.data.DeviceTraffic
 import com.tcwcontrol.app.data.ThemeMode
 import com.tcwcontrol.app.monitor.MonitorService
+import com.tcwcontrol.app.ui.LifecycleNoticeDialog
+import com.tcwcontrol.app.ui.SecurityNoticeDialog
 import com.tcwcontrol.app.ui.appViewModel
 import com.tcwcontrol.app.ui.theme.AlarmRed
 import kotlinx.coroutines.delay
@@ -82,6 +84,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     var pickRefresh by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var pickTheme by remember { mutableStateOf(false) }
+    var showLifecycle by remember { mutableStateOf(false) }
+    var showSecurity by remember { mutableStateOf(false) }
     val theme by vm.themeMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -174,8 +178,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
             }
             ValueRow(title = stringResource(R.string.app_name), value = version.orEmpty())
+            ValueRow(
+                title = stringResource(R.string.lifecycle_notice_title),
+                value = "",
+                summary = stringResource(R.string.lifecycle_notice_summary),
+                onClick = { showLifecycle = true },
+            )
+            ValueRow(
+                title = stringResource(R.string.security_notice_title),
+                value = "",
+                summary = stringResource(R.string.security_notice_summary),
+                onClick = { showSecurity = true },
+            )
         }
     }
+
+    if (showLifecycle) LifecycleNoticeDialog(onOk = { showLifecycle = false })
+    if (showSecurity) SecurityNoticeDialog(onOk = { showSecurity = false })
 
     if (pickAlarmInterval) {
         OptionDialog(

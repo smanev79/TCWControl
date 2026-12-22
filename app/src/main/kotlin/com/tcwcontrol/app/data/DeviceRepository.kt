@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.tcwcontrol.app.monitor.AlarmNotifier
@@ -137,7 +138,7 @@ class DeviceRepository(context: Context) {
 
     suspend fun controlRelay(device: DeviceConfig, status: DeviceStatus, relayIndex: Int, action: RelayAction) =
         withContext(Dispatchers.IO) {
-            client.controlRelay(device.endpoint(), status.family, relayIndex, action)
+            client.controlRelay(device.endpoint(), status, relayIndex, action)
         }
 
     /** The device list as JSON; passwords are written in plain text only when [includePasswords] is set. */
@@ -153,8 +154,6 @@ class DeviceRepository(context: Context) {
                     username = it.username,
                     password = if (includePasswords) password(it) else null,
                     isDemo = it.isDemo,
-                    useHttps = it.useHttps,
-                    allowSelfSigned = it.allowSelfSigned,
                 )
             },
         )
@@ -171,18 +170,16 @@ class DeviceRepository(context: Context) {
         val existing = devices.first().map { it.host.lowercase() to it.port }.toMutableSet()
         var added = 0
         file.devices.forEach { d ->
-            if (d.host.isBlank() || !existing.add(d.host.lowercase() to d.port)) return@forEach
+            if (d.host.isBlank() || !existing.add(d.host.lowercase() to httpPort(d.port, d.useHttps))) return@forEach
             save(
                 DeviceConfig(
                     id = "",
                     host = d.host,
-                    port = d.port,
+                    port = httpPort(d.port, d.useHttps),
                     description = d.description,
                     group = d.group,
                     username = d.username,
                     isDemo = d.isDemo,
-                    useHttps = d.useHttps,
-                    allowSelfSigned = d.allowSelfSigned,
                 ),
                 plainPassword = d.password.orEmpty(),
             )
@@ -199,6 +196,33 @@ class DeviceRepository(context: Context) {
     suspend fun importLegacyOnce() {
         importLegacyDevices()
         importLegacyPasswords()
+        deleteLegacyOnce()
+    }
+
+    /**
+     * Removes the old app's files (device list, encrypted passwords, teracom.state) once everything
+     * in them is in this app: every old device is here, with its password when it had one, and
+     * every encrypted password store could be opened. Otherwise they stay, so nothing is lost.
+     */
+    private suspend fun deleteLegacyOnce() {
+        if (store.data.first()[LEGACY_DELETED] == true) return
+        withContext(Dispatchers.IO) {
+            val legacyImport = LegacyImport(appContext)
+            val done = if (!legacyImport.hasData()) {
+                true
+            } else {
+                val legacy = legacyImport.read()
+                val ours = devices.first()
+                val takenOver = legacy != null && legacy.passwordsComplete && legacy.devices.all { old ->
+                    ours.any { d ->
+                        d.host.trim().equals(old.address.trim(), ignoreCase = true) && d.port == old.port &&
+                            (old.password.isEmpty() || d.encryptedPassword.isNotEmpty())
+                    }
+                }
+                takenOver && legacyImport.deleteAll()
+            }
+            if (done) store.edit { it[LEGACY_DELETED] = true }
+        }
     }
 
     private suspend fun importLegacyDevices() {
@@ -256,7 +280,40 @@ class DeviceRepository(context: Context) {
     fun displayName(device: DeviceConfig, model: String = device.lastModel): String =
         device.description.ifEmpty { model.ifEmpty { device.host } }
 
-    private fun DeviceConfig.endpoint() = Endpoint(host, port, username, password(this), useHttps, allowSelfSigned)
+    private fun DeviceConfig.endpoint() = Endpoint(host, port, username, password(this))
+
+    /**
+     * 4.0.x test builds had an HTTPS option; this version talks HTTP only. Moves such devices back
+     * to HTTP once: port 443 becomes 80, any other port stays.
+     */
+    suspend fun dropHttpsOnce() {
+        if (store.data.first()[HTTPS_DROPPED] == true) return
+        update { list ->
+            list.map { d ->
+                if (d.useHttps || d.allowSelfSigned) {
+                    d.copy(port = httpPort(d.port, d.useHttps), useHttps = false, allowSelfSigned = false)
+                } else {
+                    d
+                }
+            }
+        }
+        store.edit { it[HTTPS_DROPPED] = true }
+    }
+
+    /** Whether the Product Lifecycle Notice still has to be shown (once, after installing 4.1.0 or later). */
+    val lifecycleNoticePending: Flow<Boolean> = store.data.map { it[LIFECYCLE_NOTICE_SHOWN] != true }
+
+    suspend fun setLifecycleNoticeShown() {
+        store.edit { it[LIFECYCLE_NOTICE_SHOWN] = true }
+    }
+
+    /** Whether the Security Notice still has to be shown for this install or update ([versionCode]). */
+    fun securityNoticePending(versionCode: Long): Flow<Boolean> =
+        store.data.map { (it[SECURITY_NOTICE_VERSION] ?: 0L) < versionCode }
+
+    suspend fun setSecurityNoticeShown(versionCode: Long) {
+        store.edit { it[SECURITY_NOTICE_VERSION] = versionCode }
+    }
 
     private suspend fun rememberModel(id: String, model: String) {
         if (devices.first().firstOrNull { it.id == id }?.lastModel == model) return
@@ -287,5 +344,12 @@ class DeviceRepository(context: Context) {
         private val GROUP_ORDER = stringPreferencesKey("group_order")
         private val LEGACY_IMPORTED = booleanPreferencesKey("legacy_imported")
         private val LEGACY_PASSWORDS_IMPORTED = booleanPreferencesKey("legacy_passwords_imported")
+        private val LEGACY_DELETED = booleanPreferencesKey("legacy_deleted")
+        private val HTTPS_DROPPED = booleanPreferencesKey("https_dropped")
+        private val LIFECYCLE_NOTICE_SHOWN = booleanPreferencesKey("lifecycle_notice_shown")
+        private val SECURITY_NOTICE_VERSION = longPreferencesKey("security_notice_version")
+
+        /** The HTTP port for a device saved with HTTPS on the standard port (443 → 80). */
+        fun httpPort(port: Int, wasHttps: Boolean) = if (wasHttps && port == 443) 80 else port
     }
 }

@@ -24,8 +24,8 @@ data class TransferDevice(
     /** Plain text; only present when the user chose to include passwords. */
     val password: String? = null,
     val isDemo: Boolean = false,
+    /** Only in files from the 4.0.x test builds; such devices are imported as HTTP. */
     val useHttps: Boolean = false,
-    val allowSelfSigned: Boolean = false,
 )
 
 data class ImportResult(val added: Int, val skipped: Int)

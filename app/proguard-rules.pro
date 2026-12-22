@@ -5,6 +5,6 @@
 # serialization: names and fields must stay as they are.
 -keep class cc.teracom.app.android.model.** { *; }
 
-# Tink (used by androidx.security-crypto) refers to annotations not present at runtime.
+# Tink (reads the old app's encrypted passwords) refers to annotations not present at runtime.
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**

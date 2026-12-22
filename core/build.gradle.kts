@@ -2,6 +2,9 @@ plugins {
     kotlin("jvm")
 }
 
+// Shown as the core module's version in the SBOM; kept equal to the app's versionName.
+version = "4.1.0"
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17

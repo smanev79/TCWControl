@@ -3,6 +3,7 @@ package com.tcwcontrol.core
 import com.tcwcontrol.core.model.DeviceFamily
 import com.tcwcontrol.core.model.activeAlarms
 import com.tcwcontrol.core.net.Endpoint
+import com.tcwcontrol.core.net.ModelNotSupportedException
 import com.tcwcontrol.core.net.RelayAction
 import com.tcwcontrol.core.net.RelayCommand
 import com.tcwcontrol.core.net.TeracomClient
@@ -146,6 +147,39 @@ class StatusParserTest {
         assertEquals("rpl=1", RelayCommand.query(DeviceFamily.MODERN, 1, RelayAction.PULSE))
         assertEquals("r2=1", RelayCommand.query(DeviceFamily.CLASSIC, 2, RelayAction.ON))
         assertEquals("pl5=1", RelayCommand.query(DeviceFamily.CLASSIC, 5, RelayAction.PULSE))
+        // TCW240B: modern layout, classic commands.
+        assertEquals("r1=1", RelayCommand.query(DeviceFamily.MODERN, 1, RelayAction.ON, "TCW240B"))
+        assertEquals("r3=0", RelayCommand.query(DeviceFamily.MODERN, 3, RelayAction.OFF, "TCW240B"))
+        assertEquals("pl4=1", RelayCommand.query(DeviceFamily.MODERN, 4, RelayAction.PULSE, "TCW240B"))
+        assertEquals("ron=1", RelayCommand.query(DeviceFamily.MODERN, 1, RelayAction.ON, "TCW241"))
+    }
+
+    @Test
+    fun tcw240b() {
+        val s = load("tcw240b.xml")
+        assertEquals(DeviceFamily.MODERN, s.family)
+        assertEquals("TCW240B", s.model)
+        assertEquals("tcw240bv1.19", s.firmware)
+        assertEquals(8, s.sensors.size)
+        assertEquals(4, s.analogInputs.size)
+        assertEquals(4, s.digitalInputs.size)
+        assertEquals(4, s.relays.size)
+        assertTrue(s.relays[0].isOn)
+        assertEquals("21", s.relays[0].controlledBy)
+        assertNull(s.relays[1].controlledBy)
+        assertFalse(s.relays[2].isOn)
+        assertFalse(s.hasAlarm)
+        assertEquals(s, TeracomClient.requireSupported(s))
+    }
+
+    @Test
+    fun firmware3DevicesAreNotSupported() {
+        for (name in listOf("tcw242.xml", "tcw260.xml")) {
+            val s = load(name)
+            val e = kotlin.runCatching { TeracomClient.requireSupported(s) }.exceptionOrNull()
+            assertTrue(e is ModelNotSupportedException, name)
+            assertEquals(s.model, e.model)
+        }
     }
 
     @Test
@@ -155,8 +189,8 @@ class StatusParserTest {
             TeracomClient.statusUrl(Endpoint(" 10.0.0.5 ", 8080), "ron=1").toString(),
         )
         assertEquals(
-            "https://tcw.example.com/status.xml",
-            TeracomClient.statusUrl(Endpoint("tcw.example.com", 443, https = true)).toString(),
+            "http://tcw.example.com/status.xml",
+            TeracomClient.statusUrl(Endpoint("tcw.example.com")).toString(),
         )
     }
 }
